@@ -19,6 +19,31 @@ INTERVAL=5
 SHAPE="timestamp-major"
 TIMEOUT=30
 
+# --- Pre-checks ---
+HOST=$(echo "$URL" | awk -F/ '{print $3}')
+echo "[INFO] $(date '+%Y-%m-%d %H:%M:%S') - Pre-checks for host: $HOST"
+
+# DNS check
+if nslookup "$HOST" >/dev/null 2>&1; then
+  echo "[OK] DNS resolution successful: $HOST"
+else
+  echo "[ERROR] DNS resolution failed for $HOST"
+fi
+
+# Ping check
+if ping -c 1 -W 2 "$HOST" >/dev/null 2>&1; then
+  echo "[OK] Host is reachable via ping"
+else
+  echo "[WARN] Host is not reachable via ping"
+fi
+
+# Curl connectivity check (HEAD request, 5s timeout)
+if curl -s -I --max-time 5 "$URL" >/dev/null 2>&1; then
+  echo "[OK] Curl connectivity successful"
+else
+  echo "[ERROR] Curl connectivity failed (timeout or blocked)"
+fi
+
 # Create temp directory
 mkdir -p "$TEMP_DIR"
 trap 'rm -rf "$TEMP_DIR"' EXIT
